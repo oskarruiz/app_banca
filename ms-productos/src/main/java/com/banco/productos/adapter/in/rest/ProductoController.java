@@ -20,6 +20,7 @@ import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.domain.Sort;
 import org.springframework.data.web.PageableDefault;
@@ -97,11 +98,30 @@ public class ProductoController {
             @Parameter(description = "Tasa de interés máxima")
             @RequestParam(required = false) BigDecimal tasaMax,
             
-            @PageableDefault(size = 10, sort = "fechaCreacion", direction = Sort.Direction.DESC)
-            Pageable pageable) {
+            @Parameter(description = "Número de página (inicia en 0)")
+            @RequestParam(defaultValue = "0") int page,
+            
+            @Parameter(description = "Tamaño de página")
+            @RequestParam(defaultValue = "10") int size,
+            
+            @Parameter(description = "Campo de ordenamiento (id, codigo, nombre, fechaCreacion)")
+            @RequestParam(defaultValue = "id") String sort,
+            
+            @Parameter(description = "Dirección de ordenamiento (asc, desc)")
+            @RequestParam(defaultValue = "desc") String direction) {
         
         log.info("Listando productos - tipo: {}, estado: {}, tasaMin: {}, tasaMax: {}", 
                 tipo, estado, tasaMin, tasaMax);
+        
+        // Validar y sanitizar el campo de ordenamiento
+        String sortField = sanitizeSortField(sort);
+        Sort.Direction sortDirection = "asc".equalsIgnoreCase(direction) 
+                ? Sort.Direction.ASC 
+                : Sort.Direction.DESC;
+        
+        // Crear Pageable manualmente con sort seguro
+        Pageable pageable = org.springframework.data.domain.PageRequest.of(
+                page, size, Sort.by(sortDirection, sortField));
         
         Page<Producto> productos = consultarProductoUseCase.listar(
                 tipo, estado, tasaMin, tasaMax, pageable);
@@ -109,6 +129,29 @@ public class ProductoController {
         Page<ProductoResponseDTO> response = productos.map(mapper::toResponseDTO);
         
         return ResponseEntity.ok(response);
+    }
+    
+    /**
+     * Valida y sanitiza el campo de ordenamiento para evitar errores de SQL
+     */
+    private String sanitizeSortField(String sort) {
+        if (sort == null || sort.isBlank() || "string".equalsIgnoreCase(sort)) {
+            return "id";
+        }
+        
+        // Lista blanca de campos permitidos para ordenamiento
+        return switch (sort.toLowerCase()) {
+            case "id" -> "id";
+            case "codigo" -> "codigo";
+            case "nombre" -> "nombre";
+            case "tipo" -> "tipo";
+            case "estado" -> "estado";
+            case "tasainteresanual", "tasa" -> "tasaInteresAnual";
+            case "montominimo", "monto" -> "montoMinimo";
+            case "fechacreacion", "fecha" -> "fechaCreacion";
+            case "fechaactualizacion" -> "fechaActualizacion";
+            default -> "id"; // Por defecto ordenar por id
+        };
     }
 
     @PutMapping("/{codigo}")

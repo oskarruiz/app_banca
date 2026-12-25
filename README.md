@@ -467,6 +467,7 @@ app_banca/
 ├── install/          # guías de instalación y solución de problemas
 │   ├── INSTALAR.md                      # Guía completa paso a paso
 │   ├── VERIFICACION_POST_INSTALACION.md # Checklist de verificación
+│   ├── VERIFICACION_REGLAS_NEGOCIO.md   # Verificación de las 6 reglas de negocio
 │   ├── SOLUCION_ORACLE_USUARIO.md       # Solución a problema común
 │   ├── ESCENARIOS_PRUEBA.md             # Casos de prueba detallados
 │   └── ESTADO_ACTUAL.md                 # Estado del sistema desplegado
@@ -483,17 +484,11 @@ a PostgreSQL que aparecen en ese anexo.
 
 ---
 
-## ?? Recursos Adicionales
+## 📂 Recursos Adicionales
 
-### Gu�as de Instalaci�n y Configuraci�n
+### Documentación en carpeta `install/`
 
-| Documento | Descripci�n |
-|-----------|-------------|
-| [install/INSTALAR.md](install/INSTALAR.md) | Gu�a completa paso a paso con requisitos, instalaci�n y soluci�n de problemas |
-| [install/VERIFICACION_POST_INSTALACION.md](install/VERIFICACION_POST_INSTALACION.md) | Checklist de 13 pasos para verificar que todo funciona correctamente |
-| [install/SOLUCION_ORACLE_USUARIO.md](install/SOLUCION_ORACLE_USUARIO.md) | Soluci�n al problema com�n de privilegios del usuario SOLICITUDES_USER |
-| [install/ESCENARIOS_PRUEBA.md](install/ESCENARIOS_PRUEBA.md) | Casos de prueba detallados con comandos curl |
-| [install/ESTADO_ACTUAL.md](install/ESTADO_ACTUAL.md) | Estado completo del sistema desplegado (�ltima actualizaci�n: 25/12/2026) |
+Consulta la carpeta [install/](install/) para guías detalladas de instalación, verificación y solución de problemas.
 
 ### Estado del Sistema
 

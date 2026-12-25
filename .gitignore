@@ -1,12 +1,6 @@
 # Compiled class files
 *.class
 
-# =============================
-# Carpeta install (documentación
-# local, no forma parte del repo)
-# =============================
-install/
-
 # Log files
 *.log
 
