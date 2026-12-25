@@ -1,0 +1,211 @@
+version: '3.8'
+
+services:
+  # ======================================
+  # ORACLE DATABASE
+  # ======================================
+  oracle:
+    image: gvenzl/oracle-xe:21-slim
+    container_name: oracle-db
+    hostname: oracle
+    ports:
+      - "1521:1521"
+    environment:
+      ORACLE_PASSWORD: ${ORACLE_PASSWORD}
+      APP_USER: ${PRODUCTOS_DB_USER}
+      APP_USER_PASSWORD: ${PRODUCTOS_DB_PASSWORD}
+    volumes:
+      - oracle-data:/opt/oracle/oradata
+      - ./scripts/oracle-init:/docker-entrypoint-initdb.d
+    healthcheck:
+      test: ["CMD", "healthcheck.sh"]
+      interval: 30s
+      timeout: 10s
+      retries: 5
+      start_period: 60s
+    networks:
+      - app-network
+
+  # ======================================
+  # ZOOKEEPER (Requerido por Kafka)
+  # ======================================
+  zookeeper:
+    image: confluentinc/cp-zookeeper:7.6.0
+    container_name: zookeeper
+    hostname: zookeeper
+    ports:
+      - "2181:2181"
+    environment:
+      ZOOKEEPER_CLIENT_PORT: ${ZOOKEEPER_CLIENT_PORT}
+      ZOOKEEPER_TICK_TIME: ${ZOOKEEPER_TICK_TIME}
+      ZOOKEEPER_LOG4J_ROOT_LOGLEVEL: WARN
+    volumes:
+      - zookeeper-data:/var/lib/zookeeper/data
+      - zookeeper-logs:/var/lib/zookeeper/log
+    networks:
+      - app-network
+
+  # ======================================
+  # KAFKA
+  # ======================================
+  kafka:
+    image: confluentinc/cp-kafka:7.6.0
+    container_name: kafka
+    hostname: kafka
+    ports:
+      - "9092:9092"
+      - "9093:9093"
+    environment:
+      KAFKA_BROKER_ID: 1
+      KAFKA_ZOOKEEPER_CONNECT: zookeeper:2181
+      KAFKA_ADVERTISED_LISTENERS: PLAINTEXT://kafka:29092,PLAINTEXT_HOST://localhost:9092
+      KAFKA_LISTENER_SECURITY_PROTOCOL_MAP: PLAINTEXT:PLAINTEXT,PLAINTEXT_HOST:PLAINTEXT
+      KAFKA_INTER_BROKER_LISTENER_NAME: PLAINTEXT
+      KAFKA_OFFSETS_TOPIC_REPLICATION_FACTOR: 1
+      KAFKA_TRANSACTION_STATE_LOG_REPLICATION_FACTOR: 1
+      KAFKA_TRANSACTION_STATE_LOG_MIN_ISR: 1
+      KAFKA_AUTO_CREATE_TOPICS_ENABLE: "true"
+      KAFKA_LOG4J_ROOT_LOGLEVEL: WARN
+      KAFKA_LOG4J_LOGGERS: "kafka.controller=WARN,kafka.producer.async.DefaultEventHandler=WARN,state.change.logger=WARN"
+    volumes:
+      - kafka-data:/var/lib/kafka/data
+    depends_on:
+      - zookeeper
+    healthcheck:
+      test: ["CMD", "kafka-broker-api-versions", "--bootstrap-server", "localhost:9092"]
+      interval: 30s
+      timeout: 10s
+      retries: 5
+      start_period: 30s
+    networks:
+      - app-network
+
+  # ======================================
+  # KAFKA UI (Monitoreo)
+  # ======================================
+  kafka-ui:
+    image: provectuslabs/kafka-ui:latest
+    container_name: kafka-ui
+    ports:
+      - "${KAFKA_UI_PORT}:8080"
+    environment:
+      KAFKA_CLUSTERS_0_NAME: ${KAFKA_CLUSTERS_NAME}
+      KAFKA_CLUSTERS_0_BOOTSTRAPSERVERS: ${KAFKA_CLUSTERS_BOOTSTRAP_SERVERS}
+      KAFKA_CLUSTERS_0_ZOOKEEPER: zookeeper:2181
+      DYNAMIC_CONFIG_ENABLED: "true"
+    depends_on:
+      - kafka
+    networks:
+      - app-network
+
+  # ======================================
+  # MICROSERVICIO: PRODUCTOS
+  # ======================================
+  ms-productos:
+    build:
+      context: ./ms-productos
+      dockerfile: Dockerfile
+    container_name: ms-productos
+    hostname: ms-productos
+    ports:
+      - "${PRODUCTOS_SERVICE_PORT}:8081"
+    environment:
+      SPRING_PROFILES_ACTIVE: ${SPRING_PROFILES_ACTIVE}
+      
+      # Oracle
+      SPRING_DATASOURCE_URL: ${PRODUCTOS_DB_URL}
+      SPRING_DATASOURCE_USERNAME: ${PRODUCTOS_DB_USER}
+      SPRING_DATASOURCE_PASSWORD: ${PRODUCTOS_DB_PASSWORD}
+      
+      # Kafka
+      SPRING_KAFKA_BOOTSTRAP_SERVERS: ${KAFKA_BOOTSTRAP_SERVERS}
+      KAFKA_TOPIC_PRODUCTO_DESACTIVADO: ${KAFKA_TOPIC_PRODUCTO_DESACTIVADO}
+      
+      # Logging
+      LOGGING_LEVEL_ROOT: ${LOG_LEVEL_ROOT}
+      LOGGING_LEVEL_COM_BANCO: ${LOG_LEVEL_APP}
+      
+      # JVM
+      JAVA_OPTS: "-Xms256m -Xmx512m ${JAVA_OPTS}"
+    depends_on:
+      oracle:
+        condition: service_healthy
+      kafka:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:8081/actuator/health"]
+      interval: 30s
+      timeout: 10s
+      retries: 5
+      start_period: 90s
+    networks:
+      - app-network
+
+  # ======================================
+  # MICROSERVICIO: SOLICITUDES
+  # ======================================
+  ms-solicitudes:
+    build:
+      context: ./ms-solicitudes
+      dockerfile: Dockerfile
+    container_name: ms-solicitudes
+    hostname: ms-solicitudes
+    ports:
+      - "${SOLICITUDES_SERVICE_PORT}:8082"
+    environment:
+      SPRING_PROFILES_ACTIVE: ${SPRING_PROFILES_ACTIVE}
+      
+      # Oracle
+      SPRING_DATASOURCE_URL: ${SOLICITUDES_DB_URL}
+      SPRING_DATASOURCE_USERNAME: ${SOLICITUDES_DB_USER}
+      SPRING_DATASOURCE_PASSWORD: ${SOLICITUDES_DB_PASSWORD}
+      
+      # Kafka
+      SPRING_KAFKA_BOOTSTRAP_SERVERS: ${KAFKA_BOOTSTRAP_SERVERS}
+      KAFKA_TOPIC_PRODUCTO_DESACTIVADO: ${KAFKA_TOPIC_PRODUCTO_DESACTIVADO}
+      KAFKA_CONSUMER_GROUP: ${KAFKA_CONSUMER_GROUP_SOLICITUDES}
+      
+      # MS Productos (REST)
+      PRODUCTOS_SERVICE_URL: ${PRODUCTOS_SERVICE_URL}
+      
+      # Logging
+      LOGGING_LEVEL_ROOT: ${LOG_LEVEL_ROOT}
+      LOGGING_LEVEL_COM_BANCO: ${LOG_LEVEL_APP}
+      
+      # JVM
+      JAVA_OPTS: "-Xms256m -Xmx512m ${JAVA_OPTS}"
+    depends_on:
+      oracle:
+        condition: service_healthy
+      kafka:
+        condition: service_healthy
+      ms-productos:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:8082/actuator/health"]
+      interval: 30s
+      timeout: 10s
+      retries: 5
+      start_period: 90s
+    networks:
+      - app-network
+
+# ======================================
+# VOLUMES
+# ======================================
+volumes:
+  oracle-data:
+    driver: local
+  zookeeper-data:
+    driver: local
+  zookeeper-logs:
+    driver: local
+  kafka-data:
+    driver: local
+
+# ======================================
+# NETWORKS
+# ======================================
+networks:
+  app-network:
+    driver: bridge
