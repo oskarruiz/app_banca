@@ -25,9 +25,7 @@ public class ProductoDesactivadoListener {
     public void onProductoDesactivado(ProductoDesactivadoMessage evento) {
 
         String eventId = evento != null ? evento.getEventId() : null;
-        String codigoProducto = evento != null && evento.getData() != null
-                ? evento.getData().getCodigoProducto()
-                : null;
+        String codigoProducto = evento != null ? evento.getCodigoProducto() : null;
 
         log.info("Evento recibido producto.desactivado - eventId: {}, producto: {}",
                 eventId, codigoProducto);

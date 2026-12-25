@@ -38,7 +38,7 @@ class ProductoDesactivadoListenerTest {
         evento = ProductoDesactivadoMessage.builder()
                 .eventId("evento-123")
                 .eventType("ProductoDesactivado")
-                .data(ProductoDesactivadoMessage.DataPayload.builder()
+                .data(ProductoDesactivadoMessage.ProductoDesactivadoData.builder()
                         .codigoProducto("CA-001")
                         .nombreProducto("Cuenta de Ahorros Básica")
                         .motivo("Producto desactivado por administrador")

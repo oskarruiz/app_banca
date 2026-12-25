@@ -14,16 +14,18 @@ COPY src ./src
 RUN mvn clean package -DskipTests -B
 
 # ============================================
-# Stage 2: Runtime (imagen liviana)
+# Stage 2: Runtime (imagen con glibc para Snappy/Kafka)
 # ============================================
-FROM eclipse-temurin:17-jre-alpine
+FROM eclipse-temurin:17-jre
 WORKDIR /app
 
 # curl para el healthcheck de docker compose
-RUN apk add --no-cache curl
+RUN apt-get update && \
+    apt-get install -y --no-install-recommends curl && \
+    rm -rf /var/lib/apt/lists/*
 
 # Usuario no privilegiado
-RUN addgroup -S spring && adduser -S spring -G spring
+RUN groupadd -r spring && useradd -r -g spring spring
 USER spring:spring
 
 COPY --from=build /build/target/*.jar app.jar
