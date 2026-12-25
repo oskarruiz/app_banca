@@ -48,8 +48,8 @@ build/
 .project
 .classpath
 .factorypath
-bin/
-out/
+/bin/
+/out/
 
 # Spring Boot
 spring-boot-*.log

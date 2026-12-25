@@ -14,7 +14,7 @@ import java.time.LocalDateTime;
  * Contiene la lógica de negocio pura
  */
 @Data
-@Builder
+@Builder(toBuilder = true)
 @NoArgsConstructor
 @AllArgsConstructor
 public class Producto {
