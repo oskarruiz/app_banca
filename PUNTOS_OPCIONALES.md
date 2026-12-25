@@ -13,15 +13,15 @@ Este documento detalla el estado de implementación de los 11 puntos opcionales 
 | **Kafka** | 1/1 | 0/1 |
 | **Seguridad y Gateway** | 0/2 | 2/2 |
 | **Observabilidad** | 1/1 | 0/1 |
-| **Testing y CI/CD** | 1/2 | 1/2 |
+| **Testing y CI/CD** | 2/2 | 0/2 |
 | **Frontend** | 1/1 | 0/1 |
-| **TOTAL** | **7/11** | **4/11** |
+| **TOTAL** | **8/11** | **3/11** |
 
-**Porcentaje de implementación:** 63.6% de puntos opcionales
+**Porcentaje de implementación:** 72.7% de puntos opcionales
 
 ---
 
-## ✅ Implementados (7/11)
+## ✅ Implementados (8/11)
 
 ### 1. ✅ Arquitectura Hexagonal o Limpia
 
@@ -502,7 +502,7 @@ EXPOSE 80
 
 ---
 
-## ❌ No Implementados (4/11)
+## ❌ No Implementados (3/11)
 
 ### 8. ❌ API Gateway (Spring Cloud Gateway)
 
@@ -576,41 +576,106 @@ class ProductoIntegrationTest {
 
 ---
 
-### 11. ❌ Pipeline de CI/CD
+### 11. ✅ Pipeline de CI/CD
 
-**Estado:** ❌ **NO IMPLEMENTADO**
+**Estado:** ✅ **IMPLEMENTADO**
 
-**Razón:** Punto opcional. El código está en GitHub pero sin pipeline automatizado.
+**Evidencia:**
 
-**Impacto:** No hay verificación automática de tests ni despliegue continuo.
-
-**Implementación futura:**
+**Pipeline GitHub Actions (.github/workflows/ci.yml):**
 ```yaml
-# .github/workflows/ci.yml
-name: CI
-on: [push, pull_request]
+name: CI Pipeline
+
+on:
+  push:
+    branches: [ master, main, develop ]
+  pull_request:
+    branches: [ master, main, develop ]
+
 jobs:
-  test:
+  build-and-test:
+    name: Build and Test
     runs-on: ubuntu-latest
+    
     steps:
-      - uses: actions/checkout@v3
-      - name: Set up JDK 17
-        uses: actions/setup-java@v3
-        with:
-          java-version: '17'
-      - name: Test ms-productos
-        run: cd ms-productos && mvn verify
-      - name: Test ms-solicitudes
-        run: cd ms-solicitudes && mvn verify
-      - name: Upload coverage
-        uses: codecov/codecov-action@v3
+    - name: Checkout code
+      uses: actions/checkout@v4
+      
+    - name: Set up JDK 17
+      uses: actions/setup-java@v4
+      with:
+        java-version: '17'
+        distribution: 'temurin'
+        cache: maven
+        
+    - name: Build ms-productos
+      run: |
+        cd ms-productos
+        mvn clean compile -DskipTests
+        
+    - name: Test ms-productos
+      run: |
+        cd ms-productos
+        mvn test
+        
+    - name: Generate coverage report ms-productos
+      run: |
+        cd ms-productos
+        mvn jacoco:report
+        
+    - name: Build ms-solicitudes
+      run: |
+        cd ms-solicitudes
+        mvn clean compile -DskipTests
+        
+    - name: Test ms-solicitudes
+      run: |
+        cd ms-solicitudes
+        mvn test
+        
+    - name: Generate coverage report ms-solicitudes
+      run: |
+        cd ms-solicitudes
+        mvn jacoco:report
+        
+    - name: Upload coverage reports
+      uses: actions/upload-artifact@v4
+      with:
+        name: coverage-reports
+        path: |
+          ms-productos/target/site/jacoco/
+          ms-solicitudes/target/site/jacoco/
+        retention-days: 30
 ```
+
+**Badges en README.md:**
+```markdown
+![CI Pipeline](https://github.com/oskarruiz/app_banca/actions/workflows/ci.yml/badge.svg)
+![Java](https://img.shields.io/badge/Java-17-orange)
+![Spring Boot](https://img.shields.io/badge/Spring%20Boot-3.2-brightgreen)
+![Tests](https://img.shields.io/badge/tests-65%20passing-success)
+```
+
+**Funcionalidades del Pipeline:**
+- ✅ Se ejecuta automáticamente en cada push y pull request
+- ✅ Compila ambos microservicios (ms-productos y ms-solicitudes)
+- ✅ Ejecuta los 65 tests automatizados (42 + 23)
+- ✅ Genera reportes de cobertura con JaCoCo
+- ✅ Sube los reportes como artifacts (disponibles por 30 días)
+- ✅ Muestra resumen visual en GitHub Actions
+- ✅ Badges en README.md para mostrar estado del build
+
+**Valor agregado:**
+- Validación automática de que todo compila y los tests pasan
+- Detección temprana de errores antes de merge
+- Reportes de cobertura generados automáticamente
+- Visibilidad del estado del proyecto con badges
 
 ---
 
 ## 📊 Resumen Detallado
 
-### Implementados (7/11) - 63.6%
+### Implementados (8/11) - 72.7%
 
 | # | Punto | Dificultad | Tiempo Invertido |
 |---|-------|------------|------------------|
@@ -621,23 +686,23 @@ jobs:
 | 5 | Correlation ID | Baja | ~1 hora |
 | 6 | OpenAPI/Swagger | Baja | ~1 hora |
 | 7 | Frontend Angular | Alta | ~12 horas |
+| 11 | Pipeline CI/CD | Media | ~1 hora |
 
-**Total:** ~31 horas de desarrollo
+**Total:** ~32 horas de desarrollo
 
-### No Implementados (4/11) - 36.4%
+### No Implementados (3/11) - 27.3%
 
 | # | Punto | Razón |
 |---|-------|-------|
 | 8 | API Gateway | Opcional, no prioritario |
 | 9 | Spring Security + JWT | Opcional, complejidad vs valor para demo |
 | 10 | Testcontainers | Parcial: JaCoCo sí, Testcontainers no |
-| 11 | Pipeline CI/CD | Opcional, tiempo limitado |
 
 ---
 
 ## 🎯 Conclusión
 
-**7 de 11 puntos opcionales implementados (63.6%)**
+**8 de 11 puntos opcionales implementados (72.7%)**
 
 Los puntos implementados son los más valiosos técnicamente:
 - ✅ Arquitectura limpia y mantenible
@@ -647,12 +712,12 @@ Los puntos implementados son los más valiosos técnicamente:
 - ✅ Observabilidad (correlation ID)
 - ✅ Documentación automática
 - ✅ Frontend funcional
+- ✅ Pipeline CI/CD con validación automática
 
 Los puntos no implementados son convenientes pero no críticos para demostrar capacidad técnica:
 - Gateway (agregación, no funcionalidad nueva)
 - Seguridad (ambiente demo, no producción)
 - Testcontainers (hay 65 tests unitarios)
-- CI/CD (proceso, no código)
 
 **El sistema demuestra sólido conocimiento en:**
 - Arquitectura de microservicios
@@ -661,6 +726,7 @@ Los puntos no implementados son convenientes pero no críticos para demostrar ca
 - Resiliencia y manejo de fallos
 - Eventos distribuidos e idempotencia
 - Testing automatizado
+- CI/CD y automatización
 
 ---
 

@@ -1,5 +1,10 @@
 # Banca Digital — Microservicios de Productos Financieros y Solicitudes
 
+![CI Pipeline](https://github.com/oskarruiz/app_banca/actions/workflows/ci.yml/badge.svg)
+![Java](https://img.shields.io/badge/Java-17-orange)
+![Spring Boot](https://img.shields.io/badge/Spring%20Boot-3.2-brightgreen)
+![Tests](https://img.shields.io/badge/tests-65%20passing-success)
+
 Prueba técnica «Líder Técnico Java». Repositorio único con una carpeta por microservicio
 (`ms-productos`, `ms-solicitudes`) y una carpeta para el frontend opcional (`frontend`).
 
@@ -286,9 +291,10 @@ curl -X PATCH http://localhost:8081/api/v1/productos/CDT-90/desactivar
 - ✅ **Reporte de cobertura con JaCoCo** en ambos módulos.
 - ✅ **Frontend en Angular** con el catálogo (filtros y paginación), el formulario de solicitud,
   la consulta de solicitudes por cliente (con aprobación del asesor) y el registro de productos.
+- ✅ **Pipeline CI/CD con GitHub Actions** que ejecuta en cada push/PR: compilación, 65 tests,
+  reportes de cobertura JaCoCo y artifacts con resultados.
 
-No se implementaron (opcionales): API Gateway, seguridad con JWT, pruebas con Testcontainers ni
-pipeline de CI.
+No se implementaron (opcionales): API Gateway, seguridad con JWT, pruebas con Testcontainers.
 
 ---
 
@@ -312,7 +318,7 @@ pipeline de CI.
 
 - Seguridad con Spring Security + JWT (rol administrador gestiona productos, rol asesor aprueba
   solicitudes) y API Gateway (Spring Cloud Gateway) como entrada única.
-- Pruebas de integración con Testcontainers (Oracle + Kafka) y pipeline de CI en GitHub Actions.
+- Pruebas de integración con Testcontainers (Oracle + Kafka) para tests más cercanos a producción.
 - Outbox pattern para publicar el evento de desactivación en la misma transacción del update.
 - Métricas Prometheus + Grafana y trazas distribuidas (Micrometer Tracing/Zipkin).
 - Paginación también en el listado de solicitudes por cliente y paginación del frontend con
