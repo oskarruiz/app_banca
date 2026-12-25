@@ -1,0 +1,12 @@
+spring:
+  datasource:
+    url: jdbc:oracle:thin:@oracle:1521:XE
+
+productos:
+  service:
+    url: ${PRODUCTOS_SERVICE_URL:http://ms-productos:8081}
+
+logging:
+  level:
+    root: INFO
+    com.banco.solicitudes: INFO
