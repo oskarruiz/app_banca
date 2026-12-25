@@ -68,13 +68,7 @@ Para ejecutar las pruebas unitarias fuera de Docker se requiere además Java 17 
 
 ## 3. Pasos de instalación
 
-### Importante: Primera Instalación
-
-Si es la **primera vez** que levantas el sistema, el contenedor de Oracle se inicializará y creará automáticamente los esquemas de base de datos. Este proceso puede tardar **60-90 segundos**.
-
-**⚠️ Problema conocido:** En algunas ocasiones, el script de inicialización de Oracle no otorga correctamente todos los privilegios al usuario `SOLICITUDES_USER`, causando que el microservicio `ms-solicitudes` falle al arrancar.
-
-**Solución preventiva:** Después de levantar el sistema por primera vez, ejecutar estos comandos para garantizar que los privilegios estén correctos:
+### ⚡ Instalación Rápida (Recomendada)
 
 ```bash
 # 1. Clonar el repositorio
@@ -84,66 +78,112 @@ cd app_banca
 # 2. Crear el archivo de variables de entorno
 cp .env.example .env
 
-# 3. Levantar toda la infraestructura
+# 3. Levantar toda la infraestructura (primera vez: 10-15 minutos)
 docker compose up -d --build
 
-# 4. Esperar a que Oracle esté saludable (60-90 segundos)
-# Verificar con: docker compose ps oracle-db
-# Debe mostrar: STATUS "Up X seconds (healthy)"
+# 4. Esperar inicialización de Oracle (90 segundos)
+# Verificar con: docker compose ps
+# Oracle debe mostrar: "Up X seconds (healthy)"
 
-# 5. IMPORTANTE: Otorgar privilegios a SOLICITUDES_USER (previene el error ORA-01045)
+# 5. Otorgar privilegios a SOLICITUDES_USER (paso preventivo)
 docker exec oracle-db bash -c "echo 'GRANT CONNECT, RESOURCE, CREATE SESSION, UNLIMITED TABLESPACE, CREATE TABLE, CREATE SEQUENCE, CREATE VIEW TO SOLICITUDES_USER;' | sqlplus -s system/OraclePassword123@XEPDB1"
 
-# 6. Reiniciar ms-solicitudes para aplicar cambios
-docker compose restart ms-solicitudes
+# 6. Levantar ms-solicitudes
+docker compose up -d ms-solicitudes
 
-# 7. Verificar que todos los servicios están UP y healthy (esperar 60 segundos)
+# 7. Verificar estado final (esperar 30 segundos)
 docker compose ps
 ```
 
-**Resultado esperado:** Todos los servicios deben mostrar estado `Up` o `Up (healthy)`:
+### ✅ Resultado Esperado
+
+Todos los servicios deben mostrar estado `Up` o `Up (healthy)`:
 
 ```
-NAME            STATUS                   PORTS
-oracle-db       Up X minutes (healthy)   0.0.0.0:1521->1521/tcp
-kafka           Up X minutes (healthy)   0.0.0.0:9092->9092/tcp
-ms-productos    Up X minutes (healthy)   0.0.0.0:8081->8081/tcp
-ms-solicitudes  Up X minutes (healthy)   0.0.0.0:8082->8082/tcp
-frontend        Up X minutes             0.0.0.0:4200->80/tcp
-zookeeper       Up X minutes             0.0.0.0:2181->2181/tcp
-kafka-ui        Up X minutes             0.0.0.0:8080->8080/tcp
+NAME             STATUS                    PORTS
+oracle-db        Up X minutes (healthy)    0.0.0.0:1521->1521/tcp
+kafka            Up X minutes (healthy)    0.0.0.0:9092->9092/tcp
+ms-productos     Up X minutes (healthy)    0.0.0.0:8081->8081/tcp
+ms-solicitudes   Up X minutes (healthy)    0.0.0.0:8082->8082/tcp
+frontend         Up X minutes              0.0.0.0:4200->80/tcp
+zookeeper        Up X minutes              0.0.0.0:2181->2181/tcp
+kafka-ui         Up X minutes              0.0.0.0:8080->8080/tcp
 ```
 
-La primera ejecución descarga imágenes y compila dentro de Docker (Maven y npm), por lo que
-puede tardar entre 10 y 20 minutos; las siguientes son mucho más rápidas gracias a la caché
-de capas.
+### 📝 Notas Importantes
 
-### Si ms-solicitudes continúa fallando
+**Primera ejecución:**
+- Descarga imágenes Docker (~2 GB)
+- Compila Java con Maven dentro de Docker
+- Compila Angular con npm dentro de Docker
+- Tiempo total: 10-15 minutos (siguientes ejecuciones: 2-3 minutos por caché)
 
-Si después de ejecutar el paso 5 el servicio sigue fallando, revisar los logs:
+**Oracle Database:**
+- La primera vez crea los esquemas `PRODUCTOS_USER` y `SOLICITUDES_USER`
+- Flyway ejecuta automáticamente las migraciones (4 migraciones en total)
+- Carga 15 productos y 8 solicitudes de ejemplo
+
+**Paso 5 (privilegios Oracle):**
+- **¿Por qué es necesario?** El script de inicialización de Oracle a veces no otorga correctamente todos los privilegios a `SOLICITUDES_USER`
+- **¿Es siempre necesario?** Sí, como medida preventiva para garantizar funcionamiento correcto
+- **¿Qué pasa si no lo ejecuto?** ms-solicitudes puede fallar con error `ORA-01045`
+
+### 🔧 Comandos Útiles
 
 ```bash
+# Ver logs de un servicio
+docker compose logs ms-productos --tail=50
 docker compose logs ms-solicitudes --tail=50
+
+# Ver logs en tiempo real
+docker compose logs -f ms-productos
+
+# Reiniciar un servicio específico
+docker compose restart ms-solicitudes
+
+# Detener todo sin borrar datos
+docker compose down
+
+# Detener y borrar volúmenes (limpieza completa)
+docker compose down -v
+
+# Reconstruir un servicio específico
+docker compose build ms-productos
+docker compose up -d ms-productos
 ```
 
-Si aparece el error `ORA-01045: user SOLICITUDES_USER lacks CREATE SESSION privilege`, ejecutar privilegio por privilegio:
+### ⚠️ Solución de Problemas
 
+**Si ms-solicitudes falla con ORA-01045:**
 ```bash
+# Verificar logs
+docker compose logs ms-solicitudes --tail=30
+
+# Otorgar privilegios uno por uno
 docker exec oracle-db bash -c "echo 'GRANT CONNECT TO SOLICITUDES_USER;' | sqlplus -s system/OraclePassword123@XEPDB1"
 docker exec oracle-db bash -c "echo 'GRANT RESOURCE TO SOLICITUDES_USER;' | sqlplus -s system/OraclePassword123@XEPDB1"
 docker exec oracle-db bash -c "echo 'GRANT CREATE SESSION TO SOLICITUDES_USER;' | sqlplus -s system/OraclePassword123@XEPDB1"
 docker exec oracle-db bash -c "echo 'GRANT UNLIMITED TABLESPACE TO SOLICITUDES_USER;' | sqlplus -s system/OraclePassword123@XEPDB1"
+
+# Reiniciar servicio
 docker compose restart ms-solicitudes
 ```
 
-### Detener y limpiar
-
+**Si hay problemas de red entre contenedores:**
 ```bash
-docker compose down          # detiene contenedores
-docker compose down -v       # detiene y borra volúmenes (data de Oracle/Kafka)
+# Verificar que todos estén en la misma red
+docker network ls
+docker network inspect app_banca_app-network
 ```
 
-**Nota:** El flag `-v` borra los datos. La próxima vez que arranques volverá a ejecutar las migraciones Flyway y los scripts de inicialización.
+**Si un servicio no arranca:**
+```bash
+# Ver logs completos desde el inicio
+docker compose logs ms-productos
+
+# Verificar que las dependencias estén healthy
+docker compose ps
+```
 
 ---
 
@@ -506,16 +546,16 @@ Este proyecto es una demostraci�n t�cnica para el puesto de L�der T�cnic
 
 ---
 
-## ?? Documentaci�n Adicional
+## ?? Documentaci�n Adicional
 
-Para informaci�n detallada sobre instalaci�n, verificaci�n y soluci�n de problemas, consulta la carpeta `install/`:
+Para informaci�n detallada sobre instalaci�n, verificaci�n y soluci�n de problemas, consulta la carpeta `install/`:
 
-- **[install/INSTALAR.md](install/INSTALAR.md)** - Gu�a completa de instalaci�n paso a paso
+- **[install/INSTALAR.md](install/INSTALAR.md)** - Gu�a completa de instalaci�n paso a paso
 - **[install/VERIFICACION_POST_INSTALACION.md](install/VERIFICACION_POST_INSTALACION.md)** - Checklist de 13 pasos para verificar el sistema
 - **[install/ESCENARIOS_PRUEBA.md](install/ESCENARIOS_PRUEBA.md)** - Casos de prueba detallados con ejemplos curl
-- **[install/SOLUCION_ORACLE_USUARIO.md](install/SOLUCION_ORACLE_USUARIO.md)** - Soluci�n detallada al problema de privilegios de Oracle
+- **[install/SOLUCION_ORACLE_USUARIO.md](install/SOLUCION_ORACLE_USUARIO.md)** - Soluci�n detallada al problema de privilegios de Oracle
 
-### Colecci�n Postman
+### Colecci�n Postman
 
 Importar `postman/app_banca.postman_collection.json` y `postman/app_banca.postman_environment.json` para probar todos los endpoints organizados en carpetas.
 
