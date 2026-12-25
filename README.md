@@ -217,7 +217,7 @@ cd ms-productos   && mvn test
 cd ../ms-solicitudes && mvn test
 ```
 
-Resultado esperado: **41 tests en ms-productos y 23 tests en ms-solicitudes**, todos en verde,
+Resultado esperado: **42 tests en ms-productos y 23 tests en ms-solicitudes (total: 65 tests)**, todos en verde,
 incluida la prueba que simula la respuesta del otro microservicio (mock de
 `ProductoClientPort`), la que verifica el **503** cuando ms-productos no responde y la de
 idempotencia del consumidor Kafka. JaCoCo genera el reporte de cobertura en
