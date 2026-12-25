@@ -1,0 +1,200 @@
+{
+  "info": {
+    "name": "Banca Digital - Productos y Solicitudes",
+    "description": "Colección de la API de los microservicios de productos (8081) y solicitudes (8082). Cubre el flujo completo: crear producto, listar con filtros, crear solicitud (validación REST entre microservicios), aprobarla y verificar el rechazo por evento Kafka al desactivar el producto.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    { "key": "productosBase", "value": "http://localhost:8081" },
+    { "key": "solicitudesBase", "value": "http://localhost:8082" }
+  ],
+  "item": [
+    {
+      "name": "Productos",
+      "item": [
+        {
+          "name": "Crear producto",
+          "request": {
+            "method": "POST",
+            "header": [ { "key": "Content-Type", "value": "application/json" } ],
+            "url": { "raw": "{{productosBase}}/api/v1/productos", "host": ["{{productosBase}}"], "path": ["api", "v1", "productos"] },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"codigo\": \"CA-003\",\n  \"nombre\": \"Cuenta de Ahorros Joven\",\n  \"tipo\": \"CUENTA_AHORROS\",\n  \"descripcion\": \"Cuenta sin cuota de manejo para menores de 28 años\",\n  \"tasaInteresAnual\": 2.0,\n  \"montoMinimo\": 30000,\n  \"moneda\": \"COP\"\n}"
+            }
+          }
+        },
+        {
+          "name": "Crear producto (rechazo: USD en crédito de consumo)",
+          "request": {
+            "method": "POST",
+            "header": [ { "key": "Content-Type", "value": "application/json" } ],
+            "url": { "raw": "{{productosBase}}/api/v1/productos", "host": ["{{productosBase}}"], "path": ["api", "v1", "productos"] },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"codigo\": \"CR-USD\",\n  \"nombre\": \"Crédito en dólares (inválido)\",\n  \"tipo\": \"CREDITO_CONSUMO\",\n  \"tasaInteresAnual\": 10,\n  \"montoMinimo\": 1000,\n  \"moneda\": \"USD\"\n}"
+            }
+          }
+        },
+        {
+          "name": "Consultar producto por código",
+          "request": {
+            "method": "GET",
+            "url": { "raw": "{{productosBase}}/api/v1/productos/CA-001", "host": ["{{productosBase}}"], "path": ["api", "v1", "productos", "CA-001"] }
+          }
+        },
+        {
+          "name": "Listar productos (paginado con filtros)",
+          "request": {
+            "method": "GET",
+            "url": {
+              "raw": "{{productosBase}}/api/v1/productos?page=0&size=10&tipo=CUENTA_AHORROS&estado=ACTIVO&tasaMin=0&tasaMax=100",
+              "host": ["{{productosBase}}"], "path": ["api", "v1", "productos"],
+              "query": [
+                { "key": "page", "value": "0" }, { "key": "size", "value": "10" },
+                { "key": "tipo", "value": "CUENTA_AHORROS" }, { "key": "estado", "value": "ACTIVO" },
+                { "key": "tasaMin", "value": "0" }, { "key": "tasaMax", "value": "100" }
+              ]
+            }
+          }
+        },
+        {
+          "name": "Actualizar producto",
+          "request": {
+            "method": "PUT",
+            "header": [ { "key": "Content-Type", "value": "application/json" } ],
+            "url": { "raw": "{{productosBase}}/api/v1/productos/CA-003", "host": ["{{productosBase}}"], "path": ["api", "v1", "productos", "CA-003"] },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"codigo\": \"CA-003\",\n  \"nombre\": \"Cuenta de Ahorros Joven Plus\",\n  \"tipo\": \"CUENTA_AHORROS\",\n  \"descripcion\": \"Beneficios ampliados\",\n  \"tasaInteresAnual\": 3.0,\n  \"montoMinimo\": 30000,\n  \"moneda\": \"COP\"\n}"
+            }
+          }
+        },
+        {
+          "name": "Desactivar producto (publica evento Kafka)",
+          "request": {
+            "method": "PATCH",
+            "url": { "raw": "{{productosBase}}/api/v1/productos/CDT-90/desactivar", "host": ["{{productosBase}}"], "path": ["api", "v1", "productos", "CDT-90", "desactivar"] }
+          }
+        },
+        {
+          "name": "Reactivar producto",
+          "request": {
+            "method": "PATCH",
+            "url": { "raw": "{{productosBase}}/api/v1/productos/CDT-90/activar", "host": ["{{productosBase}}"], "path": ["api", "v1", "productos", "CDT-90", "activar"] }
+          }
+        }
+      ]
+    },
+    {
+      "name": "Solicitudes",
+      "item": [
+        {
+          "name": "Crear solicitud (queda PENDIENTE)",
+          "request": {
+            "method": "POST",
+            "header": [ { "key": "Content-Type", "value": "application/json" } ],
+            "url": { "raw": "{{solicitudesBase}}/api/v1/solicitudes", "host": ["{{solicitudesBase}}"], "path": ["api", "v1", "solicitudes"] },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"numeroDocumento\": \"1032456789\",\n  \"codigoProducto\": \"CA-001\",\n  \"montoInicial\": 200000,\n  \"moneda\": \"COP\"\n}"
+            }
+          }
+        },
+        {
+          "name": "Crear solicitud (queda RECHAZADA: monto menor al mínimo)",
+          "request": {
+            "method": "POST",
+            "header": [ { "key": "Content-Type", "value": "application/json" } ],
+            "url": { "raw": "{{solicitudesBase}}/api/v1/solicitudes", "host": ["{{solicitudesBase}}"], "path": ["api", "v1", "solicitudes"] },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"numeroDocumento\": \"8012345678\",\n  \"codigoProducto\": \"CA-002\",\n  \"montoInicial\": 100000,\n  \"moneda\": \"COP\"\n}"
+            }
+          }
+        },
+        {
+          "name": "Crear solicitud (queda RECHAZADA: moneda distinta)",
+          "request": {
+            "method": "POST",
+            "header": [ { "key": "Content-Type", "value": "application/json" } ],
+            "url": { "raw": "{{solicitudesBase}}/api/v1/solicitudes", "host": ["{{solicitudesBase}}"], "path": ["api", "v1", "solicitudes"] },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"numeroDocumento\": \"3988776655\",\n  \"codigoProducto\": \"CA-001\",\n  \"montoInicial\": 200000,\n  \"moneda\": \"USD\"\n}"
+            }
+          }
+        },
+        {
+          "name": "Aprobar solicitud pendiente",
+          "request": {
+            "method": "PATCH",
+            "url": { "raw": "{{solicitudesBase}}/api/v1/solicitudes/1/aprobar", "host": ["{{solicitudesBase}}"], "path": ["api", "v1", "solicitudes", "1", "aprobar"] }
+          }
+        },
+        {
+          "name": "Consultar solicitud por id",
+          "request": {
+            "method": "GET",
+            "url": { "raw": "{{solicitudesBase}}/api/v1/solicitudes/1", "host": ["{{solicitudesBase}}"], "path": ["api", "v1", "solicitudes", "1"] }
+          }
+        },
+        {
+          "name": "Listar solicitudes de un cliente",
+          "request": {
+            "method": "GET",
+            "url": { "raw": "{{solicitudesBase}}/api/v1/solicitudes/cliente/1032456789", "host": ["{{solicitudesBase}}"], "path": ["api", "v1", "solicitudes", "cliente", "1032456789"] }
+          }
+        }
+      ]
+    },
+    {
+      "name": "Flujo de evento Kafka (producto desactivado)",
+      "item": [
+        {
+          "name": "1. Crear solicitud pendiente del producto CDT-90",
+          "request": {
+            "method": "POST",
+            "header": [ { "key": "Content-Type", "value": "application/json" } ],
+            "url": { "raw": "{{solicitudesBase}}/api/v1/solicitudes", "host": ["{{solicitudesBase}}"], "path": ["api", "v1", "solicitudes"] },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"numeroDocumento\": \"7012345678\",\n  \"codigoProducto\": \"CDT-90\",\n  \"montoInicial\": 1500000,\n  \"moneda\": \"COP\"\n}"
+            }
+          }
+        },
+        {
+          "name": "2. Desactivar CDT-90 (publica evento)",
+          "request": {
+            "method": "PATCH",
+            "url": { "raw": "{{productosBase}}/api/v1/productos/CDT-90/desactivar", "host": ["{{productosBase}}"], "path": ["api", "v1", "productos", "CDT-90", "desactivar"] }
+          }
+        },
+        {
+          "name": "3. Verificar solicitudes del cliente (RECHAZADA por 'producto desactivado')",
+          "request": {
+            "method": "GET",
+            "url": { "raw": "{{solicitudesBase}}/api/v1/solicitudes/cliente/7012345678", "host": ["{{solicitudesBase}}"], "path": ["api", "v1", "solicitudes", "cliente", "7012345678"] }
+          }
+        }
+      ]
+    },
+    {
+      "name": "Resiliencia (503 cuando productos no responde)",
+      "item": [
+        {
+          "name": "Crear solicitud con ms-productos detenido (esperar 503 con mensaje claro)",
+          "request": {
+            "method": "POST",
+            "header": [ { "key": "Content-Type", "value": "application/json" } ],
+            "url": { "raw": "{{solicitudesBase}}/api/v1/solicitudes", "host": ["{{solicitudesBase}}"], "path": ["api", "v1", "solicitudes"] },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"numeroDocumento\": \"7012345678\",\n  \"codigoProducto\": \"CA-001\",\n  \"montoInicial\": 200000,\n  \"moneda\": \"COP\"\n}"
+            }
+          }
+        }
+      ]
+    }
+  ]
+}

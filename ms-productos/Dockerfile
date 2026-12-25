@@ -19,6 +19,9 @@ RUN mvn clean package -DskipTests -B
 FROM eclipse-temurin:17-jre-alpine
 WORKDIR /app
 
+# curl para el healthcheck de docker compose
+RUN apk add --no-cache curl
+
 # Usuario no privilegiado
 RUN addgroup -S spring && adduser -S spring -G spring
 USER spring:spring
