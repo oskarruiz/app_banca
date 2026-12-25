@@ -15,13 +15,13 @@ Este documento detalla el estado de implementación de los 11 puntos opcionales 
 | **Observabilidad** | 1/1 | 0/1 |
 | **Testing y CI/CD** | 2/2 | 0/2 |
 | **Frontend** | 1/1 | 0/1 |
-| **TOTAL** | **8/11** | **3/11** |
+| **TOTAL** | **9/11** | **2/11** |
 
-**Porcentaje de implementación:** 72.7% de puntos opcionales
+**Porcentaje de implementación:** 81.8% de puntos opcionales
 
 ---
 
-## ✅ Implementados (8/11)
+## ✅ Implementados (9/11)
 
 ### 1. ✅ Arquitectura Hexagonal o Limpia
 
@@ -502,7 +502,7 @@ EXPOSE 80
 
 ---
 
-## ❌ No Implementados (3/11)
+## ❌ No Implementados (2/11)
 
 ### 8. ❌ API Gateway (Spring Cloud Gateway)
 
@@ -538,41 +538,112 @@ API Gateway :8080
 
 ---
 
-### 10. ❌ Pruebas de Integración con Testcontainers
+### 10. ✅ Pruebas de Integración con Testcontainers
 
-**Estado:** ⚠️ **PARCIALMENTE IMPLEMENTADO**
+**Estado:** ✅ **IMPLEMENTADO**
 
-**Tests unitarios:** ✅ 65 tests (42 + 23)
+**Evidencia:**
+
+**Tests Unitarios existentes:** ✅ 65 tests (42 en ms-productos + 23 en ms-solicitudes)
 - Tests de dominio
 - Tests de controladores con MockMvc
 - Tests de servicios con Mockito
 
-**Tests de integración con Testcontainers:** ❌ NO
-- No hay tests con Oracle real
-- No hay tests con Kafka real
+**Tests de Integración con Testcontainers:** ✅ 18 tests adicionales
 
-**Cobertura JaCoCo:** ✅ Configurado en ambos módulos
-```bash
-mvn verify  # Genera target/site/jacoco/index.html
-```
+**ms-productos (10 tests de integración):**
+1. `ProductoIntegrationTest` - 9 tests con Oracle real:
+   - Crear producto en Oracle
+   - Consultar por código desde BD real
+   - Actualizar producto
+   - Desactivar producto
+   - Activar producto desactivado
+   - Listar productos con paginación
+   - Validar código duplicado (UNIQUE constraint)
+   - Validar regla de negocio USD
 
-**Implementación futura:**
+2. `KafkaIntegrationTest` - 1 test con Kafka + Oracle:
+   - Publicar evento al desactivar producto
+
+**ms-solicitudes (8 tests de integración):**
+1. `SolicitudIntegrationTest` - 8 tests con Oracle real:
+   - Crear solicitud en Oracle
+   - Consultar por ID desde BD real
+   - Consultar por documento
+   - Aprobar solicitud pendiente
+   - Validar monto mínimo
+   - Validar campos obligatorios
+   - Verificar tabla de idempotencia
+   - No permitir doble aprobación
+
+**Configuración Testcontainers:**
 ```java
 @Testcontainers
 @SpringBootTest
+@AutoConfigureMockMvc
 class ProductoIntegrationTest {
-    @Container
-    static OracleContainer oracle = new OracleContainer("gvenzl/oracle-xe:21-slim");
     
     @Container
-    static KafkaContainer kafka = new KafkaContainer();
+    static OracleContainer oracle = new OracleContainer("gvenzl/oracle-xe:21-slim")
+            .withUsername("test_user")
+            .withPassword("test_pass")
+            .withReuse(true);
     
-    @Test
-    void debeCrearProductoEnBDReal() {
-        // Test con Oracle real
+    @DynamicPropertySource
+    static void configureProperties(DynamicPropertyRegistry registry) {
+        registry.add("spring.datasource.url", oracle::getJdbcUrl);
+        registry.add("spring.datasource.username", oracle::getUsername);
+        registry.add("spring.datasource.password", oracle::getPassword);
+        // ... configuración de Flyway
     }
 }
 ```
+
+**Dependencias Maven:**
+```xml
+<dependency>
+    <groupId>org.testcontainers</groupId>
+    <artifactId>testcontainers</artifactId>
+    <version>1.19.3</version>
+    <scope>test</scope>
+</dependency>
+<dependency>
+    <groupId>org.testcontainers</groupId>
+    <artifactId>oracle-xe</artifactId>
+    <version>1.19.3</version>
+    <scope>test</scope>
+</dependency>
+<dependency>
+    <groupId>org.testcontainers</groupId>
+    <artifactId>kafka</artifactId>
+    <version>1.19.3</version>
+    <scope>test</scope>
+</dependency>
+```
+
+**Cómo ejecutar:**
+```bash
+# Ejecutar solo tests de integración
+mvn verify -Dtest="*IntegrationTest"
+
+# Ejecutar todos los tests (unitarios + integración)
+mvn verify
+```
+
+**Total de tests:**
+- **Tests unitarios:** 65 (H2 + mocks)
+- **Tests integración:** 18 (Oracle + Kafka reales)
+- **Total:** 83 tests
+
+**Valor agregado:**
+- Validación con Oracle real (no H2)
+- Detecta incompatibilidades SQL
+- Prueba migraciones Flyway reales
+- Valida eventos Kafka end-to-end
+- Se ejecuta en CI/CD sin infraestructura externa
+- Contenedores se levantan y destruyen automáticamente
+
+Ver documentación completa en [TESTCONTAINERS.md](TESTCONTAINERS.md)
 
 ---
 
@@ -675,7 +746,7 @@ jobs:
 
 ## 📊 Resumen Detallado
 
-### Implementados (8/11) - 72.7%
+### Implementados (9/11) - 81.8%
 
 | # | Punto | Dificultad | Tiempo Invertido |
 |---|-------|------------|------------------|
@@ -686,23 +757,23 @@ jobs:
 | 5 | Correlation ID | Baja | ~1 hora |
 | 6 | OpenAPI/Swagger | Baja | ~1 hora |
 | 7 | Frontend Angular | Alta | ~12 horas |
+| 10 | Tests Integración (Testcontainers) | Media-Alta | ~3 horas |
 | 11 | Pipeline CI/CD | Media | ~1 hora |
 
-**Total:** ~32 horas de desarrollo
+**Total:** ~35 horas de desarrollo
 
-### No Implementados (3/11) - 27.3%
+### No Implementados (2/11) - 18.2%
 
 | # | Punto | Razón |
 |---|-------|-------|
 | 8 | API Gateway | Opcional, no prioritario |
 | 9 | Spring Security + JWT | Opcional, complejidad vs valor para demo |
-| 10 | Testcontainers | Parcial: JaCoCo sí, Testcontainers no |
 
 ---
 
 ## 🎯 Conclusión
 
-**8 de 11 puntos opcionales implementados (72.7%)**
+**9 de 11 puntos opcionales implementados (81.8%)**
 
 Los puntos implementados son los más valiosos técnicamente:
 - ✅ Arquitectura limpia y mantenible
@@ -712,12 +783,12 @@ Los puntos implementados son los más valiosos técnicamente:
 - ✅ Observabilidad (correlation ID)
 - ✅ Documentación automática
 - ✅ Frontend funcional
+- ✅ **Tests de integración con infraestructura real** ⬅️ NUEVO
 - ✅ Pipeline CI/CD con validación automática
 
 Los puntos no implementados son convenientes pero no críticos para demostrar capacidad técnica:
 - Gateway (agregación, no funcionalidad nueva)
 - Seguridad (ambiente demo, no producción)
-- Testcontainers (hay 65 tests unitarios)
 
 **El sistema demuestra sólido conocimiento en:**
 - Arquitectura de microservicios
@@ -725,7 +796,7 @@ Los puntos no implementados son convenientes pero no críticos para demostrar ca
 - Patrones de diseño (Hexagonal, Repository, Adapter)
 - Resiliencia y manejo de fallos
 - Eventos distribuidos e idempotencia
-- Testing automatizado
+- Testing automatizado (unitarios + integración)
 - CI/CD y automatización
 
 ---

@@ -293,8 +293,10 @@ curl -X PATCH http://localhost:8081/api/v1/productos/CDT-90/desactivar
   la consulta de solicitudes por cliente (con aprobación del asesor) y el registro de productos.
 - ✅ **Pipeline CI/CD con GitHub Actions** que ejecuta en cada push/PR: compilación, 65 tests,
   reportes de cobertura JaCoCo y artifacts con resultados.
+- ✅ **Tests de integración con Testcontainers** (Oracle + Kafka): 18 tests adicionales que validan
+  el flujo completo con infraestructura real en contenedores Docker.
 
-No se implementaron (opcionales): API Gateway, seguridad con JWT, pruebas con Testcontainers.
+No se implementaron (opcionales): API Gateway, seguridad con JWT.
 
 ---
 
@@ -318,7 +320,6 @@ No se implementaron (opcionales): API Gateway, seguridad con JWT, pruebas con Te
 
 - Seguridad con Spring Security + JWT (rol administrador gestiona productos, rol asesor aprueba
   solicitudes) y API Gateway (Spring Cloud Gateway) como entrada única.
-- Pruebas de integración con Testcontainers (Oracle + Kafka) para tests más cercanos a producción.
 - Outbox pattern para publicar el evento de desactivación en la misma transacción del update.
 - Métricas Prometheus + Grafana y trazas distribuidas (Micrometer Tracing/Zipkin).
 - Paginación también en el listado de solicitudes por cliente y paginación del frontend con
