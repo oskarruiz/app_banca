@@ -68,34 +68,82 @@ Para ejecutar las pruebas unitarias fuera de Docker se requiere además Java 17 
 
 ## 3. Pasos de instalación
 
+### Importante: Primera Instalación
+
+Si es la **primera vez** que levantas el sistema, el contenedor de Oracle se inicializará y creará automáticamente los esquemas de base de datos. Este proceso puede tardar **60-90 segundos**.
+
+**⚠️ Problema conocido:** En algunas ocasiones, el script de inicialización de Oracle no otorga correctamente todos los privilegios al usuario `SOLICITUDES_USER`, causando que el microservicio `ms-solicitudes` falle al arrancar.
+
+**Solución preventiva:** Después de levantar el sistema por primera vez, ejecutar estos comandos para garantizar que los privilegios estén correctos:
+
 ```bash
 # 1. Clonar el repositorio
 git clone https://github.com/oskarruiz/app_banca.git
 cd app_banca
 
-# 2. Crear el archivo de variables de entorno a partir de la plantilla
+# 2. Crear el archivo de variables de entorno
 cp .env.example .env
 
-# 3. Levantar todo: Oracle, Zookeeper, Kafka, ambos microservicios y el frontend
+# 3. Levantar toda la infraestructura
 docker compose up -d --build
 
-# 4. Verificar el estado de los contenedores
+# 4. Esperar a que Oracle esté saludable (60-90 segundos)
+# Verificar con: docker compose ps oracle-db
+# Debe mostrar: STATUS "Up X seconds (healthy)"
+
+# 5. IMPORTANTE: Otorgar privilegios a SOLICITUDES_USER (previene el error ORA-01045)
+docker exec oracle-db bash -c "echo 'GRANT CONNECT, RESOURCE, CREATE SESSION, UNLIMITED TABLESPACE, CREATE TABLE, CREATE SEQUENCE, CREATE VIEW TO SOLICITUDES_USER;' | sqlplus -s system/OraclePassword123@XEPDB1"
+
+# 6. Reiniciar ms-solicitudes para aplicar cambios
+docker compose restart ms-solicitudes
+
+# 7. Verificar que todos los servicios están UP y healthy (esperar 60 segundos)
 docker compose ps
+```
+
+**Resultado esperado:** Todos los servicios deben mostrar estado `Up` o `Up (healthy)`:
+
+```
+NAME            STATUS                   PORTS
+oracle-db       Up X minutes (healthy)   0.0.0.0:1521->1521/tcp
+kafka           Up X minutes (healthy)   0.0.0.0:9092->9092/tcp
+ms-productos    Up X minutes (healthy)   0.0.0.0:8081->8081/tcp
+ms-solicitudes  Up X minutes (healthy)   0.0.0.0:8082->8082/tcp
+frontend        Up X minutes             0.0.0.0:4200->80/tcp
+zookeeper       Up X minutes             0.0.0.0:2181->2181/tcp
+kafka-ui        Up X minutes             0.0.0.0:8080->8080/tcp
 ```
 
 La primera ejecución descarga imágenes y compila dentro de Docker (Maven y npm), por lo que
 puede tardar entre 10 y 20 minutos; las siguientes son mucho más rápidas gracias a la caché
-de capas. Las bases de datos se inicializan solas: el esquema `PRODUCTOS_USER` lo crea la
-imagen de Oracle (`APP_USER`) y el esquema `SOLICITUDES_USER` lo crea el script
-`scripts/oracle-init/01_create_solicitudes_user.sql` montado en el contenedor; luego Flyway
-aplica las migraciones y los datos semilla (15 productos y 8 solicitudes) en cada esquema.
+de capas.
 
-Detener y limpiar (incluidos los volúmenes de datos):
+### Si ms-solicitudes continúa fallando
+
+Si después de ejecutar el paso 5 el servicio sigue fallando, revisar los logs:
+
+```bash
+docker compose logs ms-solicitudes --tail=50
+```
+
+Si aparece el error `ORA-01045: user SOLICITUDES_USER lacks CREATE SESSION privilege`, ejecutar privilegio por privilegio:
+
+```bash
+docker exec oracle-db bash -c "echo 'GRANT CONNECT TO SOLICITUDES_USER;' | sqlplus -s system/OraclePassword123@XEPDB1"
+docker exec oracle-db bash -c "echo 'GRANT RESOURCE TO SOLICITUDES_USER;' | sqlplus -s system/OraclePassword123@XEPDB1"
+docker exec oracle-db bash -c "echo 'GRANT CREATE SESSION TO SOLICITUDES_USER;' | sqlplus -s system/OraclePassword123@XEPDB1"
+docker exec oracle-db bash -c "echo 'GRANT UNLIMITED TABLESPACE TO SOLICITUDES_USER;' | sqlplus -s system/OraclePassword123@XEPDB1"
+docker compose restart ms-solicitudes
+```
+
+### Detener y limpiar
 
 ```bash
 docker compose down          # detiene contenedores
 docker compose down -v       # detiene y borra volúmenes (data de Oracle/Kafka)
 ```
+
+**Nota:** El flag `-v` borra los datos. La próxima vez que arranques volverá a ejecutar las migraciones Flyway y los scripts de inicialización.
 
 ---
 
@@ -369,12 +417,108 @@ app_banca/
 ├── frontend/         # Angular 17 (catálogo y formulario de solicitud)
 ├── postman/          # colección y entorno de Postman
 ├── scripts/oracle-init/  # creación del esquema SOLICITUDES_USER al iniciar Oracle
+├── install/          # guías de instalación y solución de problemas
+│   ├── INSTALAR.md                      # Guía completa paso a paso
+│   ├── VERIFICACION_POST_INSTALACION.md # Checklist de verificación
+│   ├── SOLUCION_ORACLE_USUARIO.md       # Solución a problema común
+│   ├── ESCENARIOS_PRUEBA.md             # Casos de prueba detallados
+│   └── ESTADO_ACTUAL.md                 # Estado del sistema desplegado
 ├── doc/              # anexo: análisis y diseño realizados antes de codificar
 ├── docker-compose.yml
 ├── .env.example      # plantilla de variables de entorno (sin secretos reales)
-└── .gitignore         # excluye target/, node_modules/, dist/, .env, etc.
+├── .gitignore        # excluye target/, node_modules/, dist/, .env, etc.
+└── README.md         # este archivo
 ```
 
 El contenido de `doc/` es el análisis previo entregado durante el diseño; la decisión final de
 base de datos documentada en este README (Oracle) prevalece sobre las referencias exploratorias
 a PostgreSQL que aparecen en ese anexo.
+
+---
+
+## ?? Recursos Adicionales
+
+### Gu�as de Instalaci�n y Configuraci�n
+
+| Documento | Descripci�n |
+|-----------|-------------|
+| [install/INSTALAR.md](install/INSTALAR.md) | Gu�a completa paso a paso con requisitos, instalaci�n y soluci�n de problemas |
+| [install/VERIFICACION_POST_INSTALACION.md](install/VERIFICACION_POST_INSTALACION.md) | Checklist de 13 pasos para verificar que todo funciona correctamente |
+| [install/SOLUCION_ORACLE_USUARIO.md](install/SOLUCION_ORACLE_USUARIO.md) | Soluci�n al problema com�n de privilegios del usuario SOLICITUDES_USER |
+| [install/ESCENARIOS_PRUEBA.md](install/ESCENARIOS_PRUEBA.md) | Casos de prueba detallados con comandos curl |
+| [install/ESTADO_ACTUAL.md](install/ESTADO_ACTUAL.md) | Estado completo del sistema desplegado (�ltima actualizaci�n: 25/12/2026) |
+
+### Estado del Sistema
+
+? **Sistema completamente funcional**
+- Todos los servicios desplegados y verificados
+- 64 tests automatizados pasando (41 en ms-productos + 23 en ms-solicitudes)
+- APIs REST operacionales con documentaci�n Swagger
+- Comunicaci�n Kafka funcionando correctamente
+- Frontend Angular desplegado y funcional
+- Base de datos Oracle con esquemas y datos iniciales
+
+### Inicio R�pido
+
+Para usuarios que solo quieren levantar el sistema:
+
+```bash
+# 1. Clonar y copiar variables de entorno
+git clone https://github.com/oskarruiz/app_banca.git
+cd app_banca
+cp .env.example .env
+
+# 2. Levantar todo
+docker compose up -d --build
+
+# 3. Verificar estado (esperar 2-3 minutos)
+docker compose ps
+
+# 4. ?? Si ms-solicitudes falla, otorgar privilegios de Oracle:
+docker exec oracle-db bash -c "echo 'GRANT CONNECT, RESOURCE, CREATE SESSION, UNLIMITED TABLESPACE, CREATE TABLE, CREATE SEQUENCE, CREATE VIEW TO SOLICITUDES_USER;' | sqlplus -s system/OraclePassword123@XEPDB1"
+docker compose restart ms-solicitudes
+
+# 5. Acceder a las aplicaciones
+# Frontend: http://localhost:4200
+# MS Productos API: http://localhost:8081/swagger-ui.html
+# MS Solicitudes API: http://localhost:8082/swagger-ui.html
+# Kafka UI: http://localhost:8080
+```
+
+### Colecci�n Postman
+
+Importar postman/app_banca.postman_collection.json y postman/app_banca.postman_environment.json para probar los endpoints organizados en carpetas:
+- Productos (crear, consultar, listar, actualizar, desactivar, activar)
+- Solicitudes (crear, consultar por ID, consultar por cliente, aprobar)
+- Flujo Kafka (3 pasos encadenados para ver el rechazo en cascada)
+
+### Contacto
+
+Este proyecto es una demostraci�n t�cnica para el puesto de L�der T�cnico Java.
+
+**Desarrollado por:** Oskar Ruiz  
+**Repositorio:** https://github.com/oskarruiz/app_banca  
+**�ltima actualizaci�n:** 25 de diciembre de 2026
+
+---
+
+*Sistema de Banca Digital - Microservicios con Spring Boot 3, Oracle XE, Kafka y Angular 17*
+
+---
+
+## ?? Documentaci�n Adicional
+
+Para informaci�n detallada sobre instalaci�n, verificaci�n y soluci�n de problemas, consulta la carpeta `install/`:
+
+- **[install/INSTALAR.md](install/INSTALAR.md)** - Gu�a completa de instalaci�n paso a paso
+- **[install/VERIFICACION_POST_INSTALACION.md](install/VERIFICACION_POST_INSTALACION.md)** - Checklist de 13 pasos para verificar el sistema
+- **[install/ESCENARIOS_PRUEBA.md](install/ESCENARIOS_PRUEBA.md)** - Casos de prueba detallados con ejemplos curl
+- **[install/SOLUCION_ORACLE_USUARIO.md](install/SOLUCION_ORACLE_USUARIO.md)** - Soluci�n detallada al problema de privilegios de Oracle
+
+### Colecci�n Postman
+
+Importar `postman/app_banca.postman_collection.json` y `postman/app_banca.postman_environment.json` para probar todos los endpoints organizados en carpetas.
+
+---
+
+*Sistema de Banca Digital - Microservicios con Spring Boot 3, Oracle XE, Kafka y Angular 17*

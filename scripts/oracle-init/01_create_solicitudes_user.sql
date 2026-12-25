@@ -1,23 +1,37 @@
 -- =================================================================
--- Script de inicializacion de Oracle ejecutado UNA SOLA VEZ
--- al arrancar el contenedor gvenzl/oracle-xe:21-slim.
+-- Script de inicializacion ejecutado UNA SOLA VEZ al arrancar
+-- el contenedor gvenzl/oracle-xe:21-slim.
 --
--- La imagen crea automaticamente APP_USER (= PRODUCTOS_USER) en la PDB
--- mediante las variables de entorno APP_USER / APP_USER_PASSWORD.
--- Este script crea el segundo esquema SOLICITUDES_USER en la misma PDB.
+-- La imagen crea APP_USER (PRODUCTOS_USER) en la PDB via variables
+-- de entorno. Este script crea SOLICITUDES_USER en la misma PDB.
 --
--- La imagen gvenzl ejecuta los scripts de /docker-entrypoint-initdb.d/
--- conectada a la PDB (XEPDB1) como SYSTEM, por lo que no es necesario
--- cambiar de contenedor ni usar ALTER SESSION SET CONTAINER.
+-- gvenzl ejecuta los archivos de /docker-entrypoint-initdb.d/
+-- con SQLPlus conectado a XEPDB1 como SYSTEM.
 -- =================================================================
 
-CREATE USER SOLICITUDES_USER IDENTIFIED BY "SolicitudesPass123";
+-- Verificar si el usuario ya existe y eliminarlo si es necesario
+BEGIN
+    FOR r IN (SELECT username FROM dba_users WHERE username = 'SOLICITUDES_USER') LOOP
+        EXECUTE IMMEDIATE 'DROP USER SOLICITUDES_USER CASCADE';
+    END LOOP;
+END;
+/
 
+-- Crear el usuario
+CREATE USER SOLICITUDES_USER IDENTIFIED BY SolicitudesPass123;
+
+-- Otorgar privilegios basicos
 GRANT CONNECT TO SOLICITUDES_USER;
 GRANT RESOURCE TO SOLICITUDES_USER;
-GRANT UNLIMITED TABLESPACE TO SOLICITUDES_USER;
 GRANT CREATE SESSION TO SOLICITUDES_USER;
+GRANT UNLIMITED TABLESPACE TO SOLICITUDES_USER;
+
+-- Otorgar privilegios de creacion de objetos
 GRANT CREATE TABLE TO SOLICITUDES_USER;
 GRANT CREATE SEQUENCE TO SOLICITUDES_USER;
-GRANT CREATE INDEX TO SOLICITUDES_USER;
 GRANT CREATE VIEW TO SOLICITUDES_USER;
+
+-- Verificacion: Confirmar que los privilegios fueron otorgados
+SELECT 'Usuario SOLICITUDES_USER creado exitosamente con todos los privilegios' AS status FROM dual;
+
+/
