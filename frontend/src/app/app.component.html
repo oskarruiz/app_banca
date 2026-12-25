@@ -1,0 +1,217 @@
+<main class="layout">
+  <header class="banner">
+    <h1>Banca Digital</h1>
+    <p>Catálogo de productos financieros y solicitudes de apertura</p>
+  </header>
+
+  <nav class="tabs">
+    <button [class.active]="tab === 'catalogo'" (click)="cambiarTab('catalogo')">Catálogo</button>
+    <button [class.active]="tab === 'solicitud'" (click)="cambiarTab('solicitud')">Nueva solicitud</button>
+    <button [class.active]="tab === 'misSolicitudes'" (click)="cambiarTab('misSolicitudes')">Mis solicitudes</button>
+    <button [class.active]="tab === 'admin'" (click)="cambiarTab('admin')">Administrar productos</button>
+  </nav>
+
+  @if (mensajeGlobal) {
+    <p class="mensaje">{{ mensajeGlobal }}</p>
+  }
+
+  <!-- ================= Catálogo ================= -->
+  @if (tab === 'catalogo') {
+    <section>
+      <div class="filtros">
+        <label>Tipo
+          <select [(ngModel)]="filtroTipo">
+            <option value="">Todos</option>
+            @for (t of tipos; track t) {
+              <option [value]="t">{{ t }}</option>
+            }
+          </select>
+        </label>
+        <label>Estado
+          <select [(ngModel)]="filtroEstado">
+            <option value="">Todos</option>
+            <option value="ACTIVO">Activo</option>
+            <option value="INACTIVO">Inactivo</option>
+          </select>
+        </label>
+        <label>Tasa mínima
+          <input type="number" min="0" max="100" [(ngModel)]="filtroTasaMin" />
+        </label>
+        <label>Tasa máxima
+          <input type="number" min="0" max="100" [(ngModel)]="filtroTasaMax" />
+        </label>
+        <button class="primario" (click)="cargarCatalogo(0)">Filtrar</button>
+      </div>
+
+      @if (cargandoCatalogo) {
+        <p>Cargando catálogo...</p>
+      } @else {
+        <table>
+          <thead>
+            <tr>
+              <th>Código</th><th>Nombre</th><th>Tipo</th><th>Tasa anual</th>
+              <th>Monto mínimo</th><th>Moneda</th><th>Estado</th><th></th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (p of productos; track p.codigo) {
+              <tr>
+                <td>{{ p.codigo }}</td>
+                <td>{{ p.nombre }}</td>
+                <td>{{ p.tipo }}</td>
+                <td>{{ p.tasaInteresAnual }}%</td>
+                <td>{{ p.montoMinimo }}</td>
+                <td>{{ p.moneda }}</td>
+                <td><span [class.estado]="true" [class.activo]="p.estado === 'ACTIVO'">{{ p.estado }}</span></td>
+                <td>
+                  @if (p.estado === 'ACTIVO') {
+                    <button (click)="desactivar(p)">Desactivar</button>
+                  } @else {
+                    <button (click)="activar(p)">Activar</button>
+                  }
+                </td>
+              </tr>
+            } @empty {
+              <tr><td colspan="8">No hay productos con esos filtros.</td></tr>
+            }
+          </tbody>
+        </table>
+
+        <div class="paginador">
+          <button [disabled]="pagina === 0" (click)="cargarCatalogo(pagina - 1)">Anterior</button>
+          <span>Página {{ pagina + 1 }} de {{ totalPaginas }}</span>
+          <button [disabled]="pagina + 1 >= totalPaginas" (click)="cargarCatalogo(pagina + 1)">Siguiente</button>
+        </div>
+      }
+    </section>
+  }
+
+  <!-- ================= Nueva solicitud ================= -->
+  @if (tab === 'solicitud') {
+    <section class="panel">
+      <h2>Solicitar apertura de producto</h2>
+      <form (ngSubmit)="enviarSolicitud()" #f="ngForm">
+        <label>Documento del cliente
+          <input name="documento" [(ngModel)]="solicitud.numeroDocumento" required placeholder="1032456789" />
+        </label>
+        <label>Código del producto
+          <input name="codigo" [(ngModel)]="solicitud.codigoProducto" required placeholder="CA-001" />
+        </label>
+        <label>Monto inicial
+          <input name="monto" type="number" min="0" [(ngModel)]="solicitud.montoInicial" required />
+        </label>
+        <label>Moneda
+          <select name="moneda" [(ngModel)]="solicitud.moneda">
+            <option value="COP">COP</option>
+            <option value="USD">USD</option>
+          </select>
+        </label>
+        <button class="primario" type="submit" [disabled]="f.invalid || enviandoSolicitud">
+          {{ enviandoSolicitud ? 'Enviando...' : 'Enviar solicitud' }}
+        </button>
+      </form>
+
+      @if (solicitudError) {
+        <p class="error">{{ solicitudError }}</p>
+      }
+
+      @if (solicitudResultado) {
+        <div class="resultado">
+          <h3>Estado de la solicitud: {{ solicitudResultado.estado }}</h3>
+          @if (solicitudResultado.motivoRechazo) {
+            <p>Motivo: {{ solicitudResultado.motivoRechazo }}</p>
+          } @else {
+            <p>Su solicitud quedó registrada y está pendiente de aprobación por un asesor.</p>
+          }
+        </div>
+      }
+    </section>
+  }
+
+  <!-- ================= Mis solicitudes ================= -->
+  @if (tab === 'misSolicitudes') {
+    <section class="panel">
+      <h2>Solicitudes de un cliente</h2>
+      <div class="filtros">
+        <input placeholder="Documento del cliente" [(ngModel)]="documentoConsulta" />
+        <button class="primario" (click)="consultarSolicitudes()">Consultar</button>
+      </div>
+
+      @if (cargandoSolicitudes) {
+        <p>Consultando...</p>
+      } @else if (solicitudesCliente.length > 0) {
+        <table>
+          <thead>
+            <tr><th>Id</th><th>Producto</th><th>Monto</th><th>Moneda</th>
+              <th>Estado</th><th>Motivo rechazo</th><th></th></tr>
+          </thead>
+          <tbody>
+            @for (s of solicitudesCliente; track s.id) {
+              <tr>
+                <td>{{ s.id }}</td>
+                <td>{{ s.codigoProducto }}</td>
+                <td>{{ s.montoInicial }}</td>
+                <td>{{ s.moneda }}</td>
+                <td>{{ s.estado }}</td>
+                <td>{{ s.motivoRechazo ?? '-' }}</td>
+                <td>
+                  @if (s.estado === 'PENDIENTE') {
+                    <button (click)="aprobar(s)">Aprobar (asesor)</button>
+                  }
+                </td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      }
+    </section>
+  }
+
+  <!-- ================= Admin: crear producto ================= -->
+  @if (tab === 'admin') {
+    <section class="panel">
+      <h2>Registrar producto</h2>
+      <form (ngSubmit)="guardarProducto()" #pf="ngForm">
+        <label>Código
+          <input name="codigo" [(ngModel)]="producto.codigo" required placeholder="CA-003" />
+        </label>
+        <label>Nombre
+          <input name="nombre" [(ngModel)]="producto.nombre" required />
+        </label>
+        <label>Tipo
+          <select name="tipo" [(ngModel)]="producto.tipo">
+            @for (t of tipos; track t) {
+              <option [value]="t">{{ t }}</option>
+            }
+          </select>
+        </label>
+        <label>Descripción
+          <input name="descripcion" [(ngModel)]="producto.descripcion" />
+        </label>
+        <label>Tasa anual (%)
+          <input name="tasa" type="number" min="0" max="100" [(ngModel)]="producto.tasaInteresAnual" required />
+        </label>
+        <label>Monto mínimo
+          <input name="minimo" type="number" min="0" [(ngModel)]="producto.montoMinimo" required />
+        </label>
+        <label>Moneda
+          <select name="monedaProducto" [(ngModel)]="producto.moneda">
+            <option value="COP">COP</option>
+            <option value="USD">USD</option>
+          </select>
+        </label>
+        <button class="primario" type="submit" [disabled]="pf.invalid || guardandoProducto">
+          {{ guardandoProducto ? 'Guardando...' : 'Guardar producto' }}
+        </button>
+      </form>
+
+      @if (productoError) {
+        <p class="error">{{ productoError }}</p>
+      }
+      @if (productoResultado) {
+        <p class="ok">Producto {{ productoResultado.codigo }} creado como {{ productoResultado.estado }}.</p>
+      }
+      <p class="nota">Recuerde: en USD solo se permiten cuentas de ahorros y CDT.</p>
+    </section>
+  }
+</main>

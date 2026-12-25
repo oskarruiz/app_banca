@@ -190,6 +190,22 @@ services:
     networks:
       - app-network
 
+  # ======================================
+  # FRONTEND (Angular sobre nginx)
+  # ======================================
+  frontend:
+    build:
+      context: ./frontend
+      dockerfile: Dockerfile
+    container_name: frontend
+    ports:
+      - "${FRONTEND_PORT}:80"
+    depends_on:
+      - ms-productos
+      - ms-solicitudes
+    networks:
+      - app-network
+
 # ======================================
 # VOLUMES
 # ======================================
