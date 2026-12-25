@@ -91,7 +91,10 @@ docker compose up -d --build
 # Oracle debe mostrar: "Up X seconds (healthy)"
 
 # 5. Otorgar privilegios a SOLICITUDES_USER (paso preventivo)
-docker exec oracle-db bash -c "echo 'GRANT CONNECT, RESOURCE, CREATE SESSION, UNLIMITED TABLESPACE, CREATE TABLE, CREATE SEQUENCE, CREATE VIEW TO SOLICITUDES_USER;' | sqlplus -s system/OraclePassword123@XEPDB1"
+# La contraseña se toma automáticamente de la variable ORACLE_PASSWORD del contenedor
+docker exec oracle-db bash -c "sqlplus -s system/\${ORACLE_PASSWORD}@XEPDB1 <<EOF
+GRANT CONNECT, RESOURCE, CREATE SESSION, UNLIMITED TABLESPACE, CREATE TABLE, CREATE SEQUENCE, CREATE VIEW TO SOLICITUDES_USER;
+EOF"
 
 # 6. Levantar ms-solicitudes
 docker compose up -d ms-solicitudes
@@ -164,11 +167,13 @@ docker compose up -d ms-productos
 # Verificar logs
 docker compose logs ms-solicitudes --tail=30
 
-# Otorgar privilegios uno por uno
-docker exec oracle-db bash -c "echo 'GRANT CONNECT TO SOLICITUDES_USER;' | sqlplus -s system/OraclePassword123@XEPDB1"
-docker exec oracle-db bash -c "echo 'GRANT RESOURCE TO SOLICITUDES_USER;' | sqlplus -s system/OraclePassword123@XEPDB1"
-docker exec oracle-db bash -c "echo 'GRANT CREATE SESSION TO SOLICITUDES_USER;' | sqlplus -s system/OraclePassword123@XEPDB1"
-docker exec oracle-db bash -c "echo 'GRANT UNLIMITED TABLESPACE TO SOLICITUDES_USER;' | sqlplus -s system/OraclePassword123@XEPDB1"
+# Otorgar privilegios uno por uno (usando variable ORACLE_PASSWORD del contenedor)
+docker exec oracle-db bash -c "sqlplus -s system/\${ORACLE_PASSWORD}@XEPDB1 <<EOF
+GRANT CONNECT TO SOLICITUDES_USER;
+GRANT RESOURCE TO SOLICITUDES_USER;
+GRANT CREATE SESSION TO SOLICITUDES_USER;
+GRANT UNLIMITED TABLESPACE TO SOLICITUDES_USER;
+EOF"
 
 # Reiniciar servicio
 docker compose restart ms-solicitudes
@@ -517,7 +522,9 @@ docker compose up -d --build
 docker compose ps
 
 # 4. ?? Si ms-solicitudes falla, otorgar privilegios de Oracle:
-docker exec oracle-db bash -c "echo 'GRANT CONNECT, RESOURCE, CREATE SESSION, UNLIMITED TABLESPACE, CREATE TABLE, CREATE SEQUENCE, CREATE VIEW TO SOLICITUDES_USER;' | sqlplus -s system/OraclePassword123@XEPDB1"
+docker exec oracle-db bash -c "sqlplus -s system/\${ORACLE_PASSWORD}@XEPDB1 <<EOF
+GRANT CONNECT, RESOURCE, CREATE SESSION, UNLIMITED TABLESPACE, CREATE TABLE, CREATE SEQUENCE, CREATE VIEW TO SOLICITUDES_USER;
+EOF"
 docker compose restart ms-solicitudes
 
 # 5. Acceder a las aplicaciones
