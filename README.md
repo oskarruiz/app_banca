@@ -92,9 +92,7 @@ docker compose up -d --build
 
 # 5. Otorgar privilegios a SOLICITUDES_USER (paso preventivo)
 # La contraseña se toma automáticamente de la variable ORACLE_PASSWORD del contenedor
-docker exec oracle-db bash -c "sqlplus -s system/\${ORACLE_PASSWORD}@XEPDB1 <<EOF
-GRANT CONNECT, RESOURCE, CREATE SESSION, UNLIMITED TABLESPACE, CREATE TABLE, CREATE SEQUENCE, CREATE VIEW TO SOLICITUDES_USER;
-EOF"
+docker exec oracle-db bash -c "echo 'GRANT CONNECT, RESOURCE, CREATE SESSION, UNLIMITED TABLESPACE, CREATE TABLE, CREATE SEQUENCE, CREATE VIEW TO SOLICITUDES_USER;' | sqlplus -s system/\${ORACLE_PASSWORD}@XEPDB1"
 
 # 6. Levantar ms-solicitudes
 docker compose up -d ms-solicitudes
@@ -168,12 +166,7 @@ docker compose up -d ms-productos
 docker compose logs ms-solicitudes --tail=30
 
 # Otorgar privilegios uno por uno (usando variable ORACLE_PASSWORD del contenedor)
-docker exec oracle-db bash -c "sqlplus -s system/\${ORACLE_PASSWORD}@XEPDB1 <<EOF
-GRANT CONNECT TO SOLICITUDES_USER;
-GRANT RESOURCE TO SOLICITUDES_USER;
-GRANT CREATE SESSION TO SOLICITUDES_USER;
-GRANT UNLIMITED TABLESPACE TO SOLICITUDES_USER;
-EOF"
+docker exec oracle-db bash -c "echo 'GRANT CONNECT TO SOLICITUDES_USER; GRANT RESOURCE TO SOLICITUDES_USER; GRANT CREATE SESSION TO SOLICITUDES_USER; GRANT UNLIMITED TABLESPACE TO SOLICITUDES_USER;' | sqlplus -s system/\${ORACLE_PASSWORD}@XEPDB1"
 
 # Reiniciar servicio
 docker compose restart ms-solicitudes
@@ -522,9 +515,7 @@ docker compose up -d --build
 docker compose ps
 
 # 4. ?? Si ms-solicitudes falla, otorgar privilegios de Oracle:
-docker exec oracle-db bash -c "sqlplus -s system/\${ORACLE_PASSWORD}@XEPDB1 <<EOF
-GRANT CONNECT, RESOURCE, CREATE SESSION, UNLIMITED TABLESPACE, CREATE TABLE, CREATE SEQUENCE, CREATE VIEW TO SOLICITUDES_USER;
-EOF"
+docker exec oracle-db bash -c "echo 'GRANT CONNECT, RESOURCE, CREATE SESSION, UNLIMITED TABLESPACE, CREATE TABLE, CREATE SEQUENCE, CREATE VIEW TO SOLICITUDES_USER;' | sqlplus -s system/\${ORACLE_PASSWORD}@XEPDB1"
 docker compose restart ms-solicitudes
 
 # 5. Acceder a las aplicaciones
