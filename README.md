@@ -216,15 +216,27 @@ Con Java 17 y Maven instalados localmente (no requiere Docker ni Oracle: los tes
 de controlador usan Mockito y MockMvc):
 
 ```bash
+# Tests unitarios (56 tests)
+cd ms-productos   && mvn test -Dtest='!**/*IntegrationTest'
+cd ../ms-solicitudes && mvn test -Dtest='!**/*IntegrationTest'
+
+# Tests de integración con Testcontainers (18 tests - requiere Docker)
+cd ms-productos   && mvn test -Dtest='*IntegrationTest'
+cd ../ms-solicitudes && mvn test -Dtest='*IntegrationTest'
+
+# Todos los tests (74 total: 56 unitarios + 18 integración)
 cd ms-productos   && mvn test
 cd ../ms-solicitudes && mvn test
 ```
 
-Resultado esperado: **42 tests en ms-productos y 23 tests en ms-solicitudes (total: 65 tests)**, todos en verde,
-incluida la prueba que simula la respuesta del otro microservicio (mock de
-`ProductoClientPort`), la que verifica el **503** cuando ms-productos no responde y la de
-idempotencia del consumidor Kafka. JaCoCo genera el reporte de cobertura en
-`target/site/jacoco/index.html` de cada módulo (`mvn verify`).
+**Resultado esperado**: 
+- **Tests unitarios**: 33 en ms-productos + 23 en ms-solicitudes = **56 tests**
+- **Tests de integración**: 10 en ms-productos + 8 en ms-solicitudes = **18 tests** (con Testcontainers)
+- **Total**: **74 tests**, todos en verde
+
+Los tests unitarios incluyen mocks de `ProductoClientPort`, verificación del **503** cuando ms-productos no responde, e idempotencia del consumidor Kafka. 
+
+Los tests de integración usan Testcontainers para Oracle y Kafka reales. JaCoCo genera el reporte de cobertura en `target/site/jacoco/index.html` de cada módulo (`mvn verify`).
 
 ---
 

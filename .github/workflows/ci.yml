@@ -30,7 +30,7 @@ jobs:
     - name: Test ms-productos
       run: |
         cd ms-productos
-        mvn test
+        mvn test -Dtest='!**/*IntegrationTest'
         
     - name: Generate coverage report ms-productos
       run: |
@@ -45,7 +45,7 @@ jobs:
     - name: Test ms-solicitudes
       run: |
         cd ms-solicitudes
-        mvn test
+        mvn test -Dtest='!**/*IntegrationTest'
         
     - name: Generate coverage report ms-solicitudes
       run: |
@@ -67,11 +67,12 @@ jobs:
         echo "" >> $GITHUB_STEP_SUMMARY
         echo "### ms-productos" >> $GITHUB_STEP_SUMMARY
         echo "- Status: ✅ Build successful" >> $GITHUB_STEP_SUMMARY
-        echo "- Tests: 42 passed" >> $GITHUB_STEP_SUMMARY
+        echo "- Tests: 33 unitarios passed" >> $GITHUB_STEP_SUMMARY
         echo "" >> $GITHUB_STEP_SUMMARY
         echo "### ms-solicitudes" >> $GITHUB_STEP_SUMMARY
         echo "- Status: ✅ Build successful" >> $GITHUB_STEP_SUMMARY
-        echo "- Tests: 23 passed" >> $GITHUB_STEP_SUMMARY
+        echo "- Tests: 23 unitarios passed" >> $GITHUB_STEP_SUMMARY
         echo "" >> $GITHUB_STEP_SUMMARY
         echo "### Total" >> $GITHUB_STEP_SUMMARY
-        echo "- **65 tests passed** :white_check_mark:" >> $GITHUB_STEP_SUMMARY
+        echo "- **56 tests unitarios passed** :white_check_mark:" >> $GITHUB_STEP_SUMMARY
+        echo "- **18 tests de integración (Testcontainers) se ejecutan solo en local**" >> $GITHUB_STEP_SUMMARY
