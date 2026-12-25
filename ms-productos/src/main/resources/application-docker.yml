@@ -1,0 +1,8 @@
+spring:
+  datasource:
+    url: jdbc:oracle:thin:@oracle:1521:XE
+    
+logging:
+  level:
+    root: INFO
+    com.banco.productos: INFO

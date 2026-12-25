@@ -73,7 +73,8 @@ dist/
 
 # Test coverage
 *.exec
-*.xml
+jacoco.xml
+coverage.xml
 .sonar/
 
 # Logs
